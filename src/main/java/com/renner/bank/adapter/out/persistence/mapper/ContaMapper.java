@@ -13,17 +13,14 @@ public class ContaMapper {
 
     public Conta toDomain(ContaEntity entity) {
         if (entity == null) return null;
-        
-        // Recria a entidade garantindo que o saldo atual e regras de negocio sigam intactas
-        Conta conta = new Conta(entity.getId(), entity.getClienteNome(), entity.getSaldo());
-        // Version tracking não é exposto via construtor principal para manter o DDD limpo, poderíamos
-        // usar reflexão ou construtor protegido, mas para isolamento manteremos o JPA handling
-        return conta;
+
+        // Recria a entidade garantindo o repasse da Versão pelo construtor interno
+        return new Conta(entity.getId(), entity.getClienteNome(), entity.getSaldo(), entity.getVersion());
     }
 
     public ContaEntity toEntity(Conta domain) {
         if (domain == null) return null;
-        
+
         ContaEntity entity = new ContaEntity();
         entity.setId(domain.getId());
         entity.setClienteNome(domain.getClienteNome());

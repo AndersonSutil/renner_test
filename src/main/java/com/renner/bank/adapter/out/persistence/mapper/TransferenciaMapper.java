@@ -9,8 +9,8 @@ public class TransferenciaMapper {
 
     private final ContaMapper contaMapper;
 
-    public TransferenciaMapper(ContaMapper contaMapper) { 
-        this.contaMapper = contaMapper; 
+    public TransferenciaMapper(ContaMapper contaMapper) {
+        this.contaMapper = contaMapper;
     }
 
     public TransferenciaEntity toEntity(Transferencia domain) {

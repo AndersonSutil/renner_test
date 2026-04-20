@@ -3,10 +3,11 @@ package com.renner.bank.application.service;
 import com.renner.bank.application.port.in.EfetuarTransferenciaUseCase;
 import com.renner.bank.application.port.out.ContaRepositoryPort;
 import com.renner.bank.application.port.out.IdempotenciaPort;
-import com.renner.bank.application.port.out.NotificacaoPort;
 import com.renner.bank.application.port.out.TransferenciaRepositoryPort;
 import com.renner.bank.domain.Conta;
 import com.renner.bank.domain.Transferencia;
+import com.renner.bank.domain.TransferenciaConcluidaEvent;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,13 +20,13 @@ public class EfetuarTransferenciaService implements EfetuarTransferenciaUseCase 
     private final ContaRepositoryPort contaRepository;
     private final TransferenciaRepositoryPort transferenciaRepository;
     private final IdempotenciaPort idempotenciaPort;
-    private final NotificacaoPort notificacaoPort;
+    private final ApplicationEventPublisher eventPublisher;
 
-    public EfetuarTransferenciaService(ContaRepositoryPort contaRepository, TransferenciaRepositoryPort transferenciaRepository, IdempotenciaPort idempotenciaPort, NotificacaoPort notificacaoPort) {
+    public EfetuarTransferenciaService(ContaRepositoryPort contaRepository, TransferenciaRepositoryPort transferenciaRepository, IdempotenciaPort idempotenciaPort, ApplicationEventPublisher eventPublisher) {
         this.contaRepository = contaRepository;
         this.transferenciaRepository = transferenciaRepository;
         this.idempotenciaPort = idempotenciaPort;
-        this.notificacaoPort = notificacaoPort;
+        this.eventPublisher = eventPublisher;
     }
 
     /**
@@ -36,14 +37,14 @@ public class EfetuarTransferenciaService implements EfetuarTransferenciaUseCase 
     @Override
     @Transactional
     public Transferencia executar(UUID contaOrigemId, UUID contaDestinoId, BigDecimal valor, String chaveIdempotencia) {
-        
+
         // 1. Barreira Restritiva de Idempotência Rápida (Redis)
         if (!idempotenciaPort.isChaveNovaEValida(chaveIdempotencia)) {
             throw new IllegalStateException("Requisição interceptada: Esta chave de transferência já foi processada recentemente.");
         }
 
-        /* 
-         * 2. PREVENÇÃO CATASTRÓFICA DE DEADLOCKS 
+        /*
+         * 2. PREVENÇÃO CATASTRÓFICA DE DEADLOCKS
          * Se Thread 1 envia 10 da Conta A para Conta B. (Tenta travar A depois B)
          * Se Thread 2 envia 20 da Conta B para Conta A simultaneamente. (Tenta travar B depois A)
          * DEADLOCK NO POSTGRES!
@@ -53,7 +54,7 @@ public class EfetuarTransferenciaService implements EfetuarTransferenciaUseCase 
 
         Conta lock1 = contaRepository.buscarPorIdComLock(lockAOrigemPrimeiro ? contaOrigemId : contaDestinoId)
                 .orElseThrow(() -> new IllegalArgumentException("Conta alvo bloqueadora 1 não encontrada"));
-        
+
         Conta lock2 = contaRepository.buscarPorIdComLock(lockAOrigemPrimeiro ? contaDestinoId : contaOrigemId)
                 .orElseThrow(() -> new IllegalArgumentException("Conta alvo bloqueadora 2 não encontrada"));
 
@@ -72,8 +73,8 @@ public class EfetuarTransferenciaService implements EfetuarTransferenciaUseCase 
         Transferencia novaTrf = new Transferencia(origem, destino, valor);
         Transferencia trfSalva = transferenciaRepository.salvar(novaTrf);
 
-        // 5. Fire And Forget na Virtual Thread
-        notificacaoPort.notificarTransferenciaConcluida(trfSalva);
+        // 5. Fire And Forget via Event (assíncrono após o commit)
+        eventPublisher.publishEvent(new TransferenciaConcluidaEvent(trfSalva));
 
         return trfSalva;
     }

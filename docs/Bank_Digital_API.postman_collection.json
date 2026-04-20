@@ -1,0 +1,214 @@
+{
+	"info": {
+		"_postman_id": "757de092-368b-4161-9fe9-63c2f9f7d40c",
+		"name": "Digital Bank API - Cenários de Teste",
+		"description": "Collection para validação da API de banco digital com alta concorrência, idempotência e Webhooks.",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "Contas",
+			"item": [
+				{
+					"name": "Consultar Saldo - João Silva",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/v1/contas/11111111-1111-1111-1111-111111111111/saldo",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"contas",
+								"11111111-1111-1111-1111-111111111111",
+								"saldo"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Consultar Saldo - Maria Oliveira",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/v1/contas/22222222-2222-2222-2222-222222222222/saldo",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"contas",
+								"22222222-2222-2222-2222-222222222222",
+								"saldo"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Transferências",
+			"item": [
+				{
+					"name": "Efetuar Transferência - Sucesso",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Idempotency-Key",
+								"value": "{{$guid}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"origemId\": \"11111111-1111-1111-1111-111111111111\",\n    \"destinoId\": \"22222222-2222-2222-2222-222222222222\",\n    \"valor\": 100.00\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/api/v1/transferencias",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"transferencias"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Efetuar Transferência - Idempotência (Erro 422)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Idempotency-Key",
+								"value": "CHAVE-FIXA-PARA-TESTE-DUPLICADO",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"origemId\": \"11111111-1111-1111-1111-111111111111\",\n    \"destinoId\": \"22222222-2222-2222-2222-222222222222\",\n    \"valor\": 50.00\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/api/v1/transferencias",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"transferencias"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Efetuar Transferência - Saldo Insuficiente (Erro 400)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Idempotency-Key",
+								"value": "{{$guid}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"origemId\": \"33333333-3333-3333-3333-333333333333\",\n    \"destinoId\": \"11111111-1111-1111-1111-111111111111\",\n    \"valor\": 999999.00\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{base_url}}/api/v1/transferencias",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"transferencias"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Infra & Docs",
+			"item": [
+				{
+					"name": "Consultar OpenAPI JSON",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/v3/api-docs",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"v3",
+								"api-docs"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		}
+	],
+	"event": [
+		{
+			"listen": "prerequest",
+			"script": {
+				"type": "text/javascript",
+				"exec": [
+					""
+				]
+			}
+		},
+		{
+			"listen": "test",
+			"script": {
+				"type": "text/javascript",
+				"exec": [
+					""
+				]
+			}
+		}
+	],
+	"variable": [
+		{
+			"key": "base_url",
+			"value": "http://localhost:8080",
+			"type": "string"
+		}
+	]
+}

@@ -4,32 +4,55 @@ import com.renner.bank.application.port.out.NotificacaoPort;
 import com.renner.bank.domain.Transferencia;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestClient;
 
 @Service
 public class AsyncNotificacaoAdapter implements NotificacaoPort {
 
     private static final Logger log = LoggerFactory.getLogger(AsyncNotificacaoAdapter.class);
+    private final RestClient restClient;
+    private final String webhookUrl;
 
-    /**
-     * @implNote Delegação extrema para execução assíncrona. 
-     * Pelo springboot 3.2+/Java 21, as anotações @Async disparam nativamente em uma Virtual Thread (Project Loom).
-     * Essa notificação Fire N' Forget não prende e não bloqueia a resposta 200 HTTP transacional do usuário final.
-     */
+    public AsyncNotificacaoAdapter(@Value("${app.webhook.url}") String webhookUrl) {
+        this.restClient = RestClient.create();
+        this.webhookUrl = webhookUrl;
+    }
+
     @Async
     @Override
     public void notificarTransferenciaConcluida(Transferencia transferencia) {
-        log.info("🔔 [VT-BACKGROUND-MOCK] Processo de transferência concluído para ID_Transf {}. Origem -> Destino no valor de R$ {}.",
-                transferencia.getId(),
-                transferencia.getValor());
-        
-        // Simulação de "Ida custosa" a I/O, como enviar um e-mail ou AWS SQS.
-        // A Virtual Thread dormirá silenciosamente e incrivelmente barata sem sobrecarregar a OS Thread primária.
+        log.info("🚀 [WEBHOOK] Iniciando disparo de evento de transferência para o receiver: {}.", transferencia.getId());
+
         try {
-            Thread.sleep(100);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
+            restClient.post()
+                    .uri(webhookUrl)
+                    .body(new NotificationPayload(
+                            transferencia.getId().toString(),
+                            transferencia.getContaOrigem().getClienteNome(),
+                            transferencia.getContaDestino().getId().toString(),
+                            transferencia.getContaDestino().getClienteNome(),
+                            transferencia.getValor().toString(),
+                            java.time.LocalDateTime.now().toString()
+                    ))
+                    .retrieve()
+                    .toBodilessEntity();
+
+            log.info("✅ [WEBHOOK] Notificação enviada com sucesso para {}", webhookUrl);
+        } catch (Exception e) {
+            log.error("❌ [WEBHOOK] Falha ao enviar notificação para {}: {}", webhookUrl, e.getMessage());
         }
+    }
+
+    private record NotificationPayload(
+            String id,
+            String de,
+            String paraId,
+            String paraNome,
+            String valor,
+            String dataHora
+    ) {
     }
 }

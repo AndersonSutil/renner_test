@@ -5,7 +5,8 @@ import java.time.LocalDateTime;
 import java.util.UUID;
 
 public record TransferenciaResponse(
-    UUID idTransferenciaAprovada, 
-    BigDecimal valorTotalProcessado, 
-    LocalDateTime momentoDoComprovante
-) {}
+        UUID idTransferenciaAprovada,
+        BigDecimal valorTotalProcessado,
+        LocalDateTime momentoDoComprovante
+) {
+}

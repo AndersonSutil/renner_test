@@ -4,6 +4,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
+
 import java.math.BigDecimal;
 import java.util.UUID;
 
@@ -13,25 +14,46 @@ public class ContaEntity {
 
     @Id
     private UUID id;
-    
+
     private String clienteNome;
     private BigDecimal saldo;
-    
+
     @Version
     private Long version;
 
     // Construtor Default pro JPA
-    public ContaEntity() {}
+    public ContaEntity() {
+    }
 
-    public UUID getId() { return id; }
-    public void setId(UUID id) { this.id = id; }
+    public UUID getId() {
+        return id;
+    }
 
-    public String getClienteNome() { return clienteNome; }
-    public void setClienteNome(String clienteNome) { this.clienteNome = clienteNome; }
+    public void setId(UUID id) {
+        this.id = id;
+    }
 
-    public BigDecimal getSaldo() { return saldo; }
-    public void setSaldo(BigDecimal saldo) { this.saldo = saldo; }
+    public String getClienteNome() {
+        return clienteNome;
+    }
 
-    public Long getVersion() { return version; }
-    public void setVersion(Long version) { this.version = version; }
+    public void setClienteNome(String clienteNome) {
+        this.clienteNome = clienteNome;
+    }
+
+    public BigDecimal getSaldo() {
+        return saldo;
+    }
+
+    public void setSaldo(BigDecimal saldo) {
+        this.saldo = saldo;
+    }
+
+    public Long getVersion() {
+        return version;
+    }
+
+    public void setVersion(Long version) {
+        this.version = version;
+    }
 }
